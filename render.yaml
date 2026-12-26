@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: intellidocs-ai-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --no-proxy-headers
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: EMBEDDING_PROVIDER
+        value: gemini
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: DEMO_ACCESS_CODE
+        sync: false
+      - key: MAX_SESSIONS
+        value: "6"
+      - key: MAX_CHUNKS
+        value: "120"
+      - key: MAX_PDF_PAGES
+        value: "60"
+      - key: MAX_UPLOAD_BYTES
+        value: "8388608"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
