@@ -29,6 +29,9 @@ class Settings:
     max_questions: int = field(default_factory=lambda: integer("MAX_QUESTIONS_PER_SESSION", 30))
     global_rate: int = field(default_factory=lambda: integer("GLOBAL_REQUESTS_PER_MINUTE", 120))
     ip_rate: int = field(default_factory=lambda: integer("IP_REQUESTS_PER_MINUTE", 45))
+    analytics_enabled: bool = field(default_factory=lambda: os.getenv("ENABLE_ANALYTICS", "false").lower() == "true")
+    session_start_rate: int = field(default_factory=lambda: integer("SESSION_STARTS_PER_MINUTE", 6))
+    daily_ai_calls: int = field(default_factory=lambda: integer("GLOBAL_AI_CALLS_PER_24H", 200))
     ai_rate: int = field(default_factory=lambda: integer("GLOBAL_AI_CALLS_PER_MINUTE", 16))
 
     def __post_init__(self):

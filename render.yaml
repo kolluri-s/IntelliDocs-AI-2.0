@@ -20,8 +20,18 @@ services:
         value: gemini-embedding-001
       - key: ALLOWED_ORIGINS
         sync: false
-      - key: DEMO_ACCESS_CODE
-        sync: false
+      - key: ENABLE_ANALYTICS
+        value: "false"
+      - key: SESSION_STARTS_PER_MINUTE
+        value: "6"
+      - key: GLOBAL_AI_CALLS_PER_24H
+        value: "200"
+      - key: SESSION_TTL_SECONDS
+        value: "1800"
+      - key: MAX_DOCUMENTS
+        value: "3"
+      - key: MAX_QUESTIONS_PER_SESSION
+        value: "20"
       - key: MAX_SESSIONS
         value: "6"
       - key: MAX_CHUNKS

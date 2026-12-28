@@ -2,14 +2,14 @@
 
 ## Implemented controls
 
-- Cryptographically random 256-bit bearer capability tokens, session-scoped document lookup, fixed expiry (one hour by default), deletion and periodic cleanup.
-- Optional shared demo code (constant-time comparison), no browser-side AI secrets.
+- Cryptographically random 256-bit bearer capability tokens, session-scoped document lookup, fixed expiry (30 minutes in the launch configuration), deletion and periodic cleanup.
+- Public frontend sends no code; backend retains optional shared demo code for rollback. Leave blank for public access. No browser-side AI secrets.
 - Explicit-origin CORS, no cookie credentials, no raw model HTML, cache-control no-store, basic browser security headers.
 - Size, page, text, chunk, document, question and session limits; actual streamed HTTP body bounds and upload timeout.
 - Content signature checks, encrypted/scanned/unreadable file rejection, no filesystem path derived from upload name, no original PDF archive.
-- Global, direct-peer, per-session question and remote API call limits; serial expensive operations; capped concurrent HTTP requests.
+- Global, direct-peer, per-session question and remote API call limits including a rolling 24-hour in-process cap and session-creation throttling; serial expensive operations; capped concurrent HTTP requests.
 - Grounding instructions and checked source identifiers mapped to actual pages. This checks reference existence, not factual accuracy or semantic entailment.
-- Provider key in HTTP header, fixed endpoint URL, no provider error-body exposure, no document-content logging in application code.
+- Provider key in HTTP header, fixed endpoint URL, no provider error-body exposure, no document-content logging in application code. Optional allowlisted aggregate event counts go to service logs without event payload identifiers.
 
 ## Design constraints
 

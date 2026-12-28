@@ -1,6 +1,6 @@
-# IntelliDocs AI 2.0
+# IntelliDocs AI 3.0
 
-A production-oriented portfolio application for asking questions across multiple PDFs with document and page citations. The project is a new implementation of the earlier IntelliDocs design, not a recovered copy of the missing production archive.
+A production-oriented portfolio application for asking questions across multiple PDFs with document and page citations. This upgrade uses the saved 2.0 source archive and preserves its RAG backend. The repository and live 2.0 app were inspected in a browser; direct Git clone failed TLS validation, so exact archive/commit byte identity is unverified.
 
 ## Stack and architecture
 
@@ -45,7 +45,7 @@ Get your Gemini API key at <https://aistudio.google.com/api-keys>. Choose a proj
 
 ## 2. Start the backend locally (PowerShell)
 
-Open the extracted IntelliDocs-AI-2.0 folder in VS Code. In terminal 1:
+Open the extracted IntelliDocs-AI-3.0 folder in VS Code. In terminal 1:
 
 ```powershell
 cd backend
@@ -81,7 +81,7 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:3000>. Start a session, upload a couple of text-based PDFs, and ask a question. Expand the source cards to see the citation page and excerpt. Use the trash button to remove a document, or the close button to end the session.
+Open <http://localhost:3000>. Choose Open workspace, start a session, upload a couple of text-based PDFs, and ask a question. Expand the source cards to see the citation page and excerpt. Use the trash button to remove a document, or the close button to end the session.
 
 ## 4. Docker setup (alternative)
 
@@ -110,18 +110,18 @@ Render free instances have 512 MB RAM and can sleep, restart, and lose ephemeral
 ```powershell
 git init
 git add .
-git commit -m "Initial IntelliDocs AI 2.0"
+git commit -m "IntelliDocs AI 3.0 public launch"
 git branch -M main
 git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
 git push -u origin main
 ```
 
-3. In Render, create a Blueprint using the repository and root `render.yaml`. Fill `GEMINI_API_KEY`, `DEMO_ACCESS_CODE` (use a long random code), and `ALLOWED_ORIGINS` (temporarily use http://localhost:3000). Deploy and copy the HTTPS service URL. Alternatively select Web Service manually, root directory backend, Python runtime, build/start commands from render.yaml.
+3. In Render, create a Blueprint using the repository and root `render.yaml`. Fill `GEMINI_API_KEY` and `ALLOWED_ORIGINS` (temporarily use http://localhost:3000). Deploy and copy the HTTPS service URL. Alternatively select Web Service manually, root directory backend, Python runtime, build/start commands from render.yaml.
 4. In Vercel, import that repository, set Root Directory to **frontend**, Framework to Next.js, install command npm ci. Add `NEXT_PUBLIC_API_URL` with the actual Render HTTPS URL (no trailing path). Deploy.
 5. In Render, edit `ALLOWED_ORIGINS` to your exact Vercel production origin, e.g. `https://your-project.vercel.app`. Add additional authorized origins separated by commas if needed. Do not add wildcard origins. Restart the backend.
-6. Visit the deployed frontend. Enter the demo access code; upload a small non-confidential PDF; ask a question and check page citations. If the service is waking up, wait and retry. Verify unauthorized, cross-session, and deletion behavior.
+6. Visit the deployed frontend. Open the workspace, start a public session; upload a small non-confidential PDF; ask a question and check page citations. If the service is waking up, wait and retry. Verify unauthorized, cross-session, and deletion behavior.
 
-**Important:** Vercel's public API URL is intentionally public. The Gemini secret exists only on Render or local backend. The browser talks directly to Render, avoiding a Vercel function upload proxy. A public site with a shared code is a limited demonstration, not per-user authentication. Check your hosting and API account quotas and billing settings before opening it to others. No guarantee of zero cost or model availability.
+**Important:** Vercel's public API URL is intentionally public. The Gemini secret exists only on Render or local backend. The browser talks directly to Render, avoiding a Vercel function upload proxy. The public demo has no login; a session bearer token is not per-user authentication. Leave DEMO_ACCESS_CODE unset or blank on the existing Render service. Check your hosting and API account quotas and billing settings before opening it to others. No guarantee of zero cost or model availability.
 
 Official references (checked December 2026):
 - Render free limitations: https://render.com/docs/free
@@ -154,7 +154,7 @@ The tests use generated PDFs, real PyMuPDF and FAISS, and deterministic mock AI 
 
 ## API
 
-All routes except health and session creation require `Authorization: Bearer <session token>`. Session creation accepts JSON access_code. API answers are plain JSON; no HTML is rendered from LLM text.
+All routes except health, analytics and session creation require `Authorization: Bearer <session token>`. Session creation accepts JSON access_code. API answers are plain JSON; no HTML is rendered from LLM text.
 
 | Method | Route | Behavior |
 |---|---|---|
@@ -198,3 +198,6 @@ Run the frontend with `npm run dev` in another terminal. In a third terminal fro
 ```
 
 This test-only server returns deterministic answers and must never be deployed. If a system Chromium is already installed, you can set CHROMIUM_PATH to its executable.
+
+## 3.0 launch resources
+Read [DEPLOYMENT.md](DEPLOYMENT.md) for the existing Render/Vercel upgrade, [LAUNCH-KIT.md](LAUNCH-KIT.md) for marketing and the 30-day plan, and [TEST-REPORT.md](TEST-REPORT.md) for verified checks. The landing page links to /workspace, two synthetic sample PDFs, /privacy and /feedback. Aggregate analytics are optional (both frontend and backend flags).
