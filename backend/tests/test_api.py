@@ -157,3 +157,32 @@ def test_gemini_wire_format_mock(monkeypatch):
     assert calls[0][2]["requests"][0]["taskType"]=="RETRIEVAL_QUERY"
     assert g.answer("What?",[Chunk("id","x.pdf",1,"Fact")])=="Fact [S1]"
     assert "systemInstruction" in calls[1][2]
+
+def test_public_access_and_start_rate():
+    cfg = replace(Settings(), access_code="", session_start_rate=2, global_rate=500, ip_rate=500)
+    with TestClient(create_app(cfg,FakeEmbedder(),FakeGenerator())) as c:
+        session(c)
+        session(c)
+        assert c.post("/api/sessions",json={}).status_code == 429
+
+def test_analytics_is_opt_in_and_allowlisted():
+    for enabled in (False,True):
+        with client(analytics_enabled=enabled) as c:
+            assert c.post("/api/analytics",json={"event":"page_view"}).json() == {"ok":enabled}
+            assert c.post("/api/analytics",json={"event":"private-file.pdf"}).status_code == 422
+
+def test_daily_ai_budget(monkeypatch):
+    from app import rag
+    g = Gemini(replace(Settings(),api_key="mock-key",daily_ai_calls=1))
+    class DummyResponse:
+        status_code=200
+        def json(self): return {"ok":True}
+    class DummyClient:
+        def __init__(self, **kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self,*args): pass
+        def post(self,*args,**kwargs): return DummyResponse()
+    monkeypatch.setattr(rag.httpx,"Client",DummyClient)
+    assert g.call("model","generateContent",{}) == {"ok":True}
+    with pytest.raises(ProviderError,match="Daily AI budget"):
+        g.call("model","generateContent",{})

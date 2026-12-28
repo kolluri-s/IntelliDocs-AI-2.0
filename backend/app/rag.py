@@ -99,6 +99,7 @@ class Gemini:
     def __init__(self, cfg: Settings):
         self.cfg = cfg
         self.calls = deque()
+        self.daily_calls = deque()
         self.call_lock = threading.Lock()
         if not re.fullmatch(r"[A-Za-z0-9._-]+", cfg.model) or not re.fullmatch(r"[A-Za-z0-9._-]+", cfg.embedding_model):
             raise ValueError("Use bare Gemini model IDs, without models/.")
@@ -110,9 +111,14 @@ class Gemini:
             now = time.monotonic()
             while self.calls and self.calls[0] <= now - 60:
                 self.calls.popleft()
+            while self.daily_calls and self.daily_calls[0] <= now - 86400:
+                self.daily_calls.popleft()
+            if len(self.daily_calls) >= self.cfg.daily_ai_calls:
+                raise ProviderError("Daily AI budget reached. Try again later.")
             if len(self.calls) >= self.cfg.ai_rate:
                 raise ProviderError("Server Gemini request budget reached. Try again in a minute.")
             self.calls.append(now)
+            self.daily_calls.append(now)
         try:
             with httpx.Client(timeout=httpx.Timeout(60, connect=10), follow_redirects=False) as client:
                 response = client.post(

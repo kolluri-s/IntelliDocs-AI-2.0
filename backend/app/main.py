@@ -7,6 +7,8 @@ import logging
 import secrets
 import time
 import uuid
+from typing import Literal
+from collections import Counter
 
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,7 +19,7 @@ from starlette.concurrency import run_in_threadpool
 from .config import Settings
 from .rag import Document, Gemini, InputError, LocalEmbedder, ProviderError, extract_pdf, grounded_response, normalize, retrieve
 
-log = logging.getLogger("intellidocs")
+log = logging.getLogger("uvicorn.error")
 
 @dataclass
 class Session:
@@ -94,7 +96,10 @@ class RequestGuard:
         if scope.get("path") == "/health" or scope["method"] == "OPTIONS":
             return await self.app(scope, receive, send)
         client = scope.get("client") or ("unknown", 0)
-        if not self.limiter.allow([("global", self.cfg.global_rate), ("ip:"+client[0], self.cfg.ip_rate)]):
+        entries = [("global", self.cfg.global_rate), ("ip:"+client[0], self.cfg.ip_rate)]
+        if scope.get("path") == "/api/sessions" and scope["method"] == "POST":
+            entries.append(("start:"+client[0], self.cfg.session_start_rate))
+        if not self.limiter.allow(entries):
             return await error(429, "Too many requests. Try again in a minute.")
         if self.active >= 4:
             return await error(503, "Server busy. Try again shortly.")
@@ -142,6 +147,9 @@ class RequestGuard:
 class AccessRequest(BaseModel):
     access_code: str = Field(default="", max_length=256)
 
+class AnalyticsEvent(BaseModel):
+    event: Literal["page_view", "session_started", "sample_loaded", "upload_completed", "answer_completed"]
+
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=1200)
     @field_validator("question")
@@ -162,6 +170,7 @@ def create_app(cfg: Settings | None = None, embedder=None, generator=None):
     store = Store(cfg)
     heavy = asyncio.Lock()
     ai_limiter = WindowLimiter()
+    analytics_counts = Counter()
 
     @asynccontextmanager
     async def lifespan(app):
@@ -179,7 +188,7 @@ def create_app(cfg: Settings | None = None, embedder=None, generator=None):
             except asyncio.CancelledError:
                 pass
 
-    app = FastAPI(title="IntelliDocs AI", version="2.0.0", lifespan=lifespan,
+    app = FastAPI(title="IntelliDocs AI", version="3.0.0", lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
@@ -210,6 +219,15 @@ def create_app(cfg: Settings | None = None, embedder=None, generator=None):
     async def health():
         # Liveness only; does not call Gemini or download models.
         return {"status": "ok", "embedding_provider": cfg.provider}
+
+    @app.post("/api/analytics", status_code=200)
+    async def analytics(body: AnalyticsEvent):
+        if not cfg.analytics_enabled:
+            return {"ok": False}
+        analytics_counts[body.event] += 1
+        # No user identifiers or request content. Counts reset on restart; logs may be retained by hosts.
+        log.info("analytics event=%s process_total=%d", body.event, analytics_counts[body.event])
+        return {"ok": True}
 
     @app.post("/api/sessions", status_code=201)
     async def start(body: AccessRequest):

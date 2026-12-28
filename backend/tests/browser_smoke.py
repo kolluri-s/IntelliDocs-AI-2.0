@@ -14,6 +14,8 @@ def main():
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto("http://localhost:3000")
+        expect(page.get_by_role("heading", name="Less searching. More understanding.")).to_be_visible()
+        page.get_by_role("link", name="Chat with your PDFs").click()
         expect(page.get_by_role("button", name="Start session")).to_be_enabled()
         page.get_by_role("button", name="Start session").click()
         expect(page.get_by_text("Session active")).to_be_visible()
@@ -39,9 +41,21 @@ def main():
         assert not errors, errors
         # Mobile layout smoke check.
         page.set_viewport_size({"width":390,"height":844})
+        page.goto("http://localhost:3000")
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        page.get_by_role("link",name="Try a sample").click()
+        page.get_by_role("button",name="Load sample PDF to get started").click()
+        expect(page.get_by_text("Project Cedar.pdf",exact=True)).to_be_visible(timeout=30_000)
+        page.get_by_role("button",name="Try study guide sample").click()
+        expect(page.get_by_text("Practice Study Guide.pdf",exact=True)).to_be_visible(timeout=30_000)
+        with page.expect_file_chooser() as chooser_info:
+            page.locator('input[type=file]').click()
+        chooser_info.value.set_files([{"name":"mobile.pdf","mimeType":"application/pdf","buffer":pdf("mobile upload test")}])
+        expect(page.get_by_text("mobile.pdf",exact=True)).to_be_visible(timeout=30_000)
+        assert not errors, errors
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         browser.close()
-    print("Browser smoke passed: session, multiple files, page citation, restore, deletion, reset, mobile width.")
+    print("Browser smoke passed: session, multiple files, page citation, restore, deletion, reset, mobile width, two samples, native picker.")
 
 if __name__ == "__main__":
     main()
